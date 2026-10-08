@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { ClimateIndicator, Scenario, TimePeriod, MapViewport, SelectedLocation } from '@/types/climate';
 import { getAllLayers } from '@/lib/climate/layers';
+import { SGPE_LAYERS } from '@/lib/climate/sgpe';
 
 // Percentile options for World Bank CMIP6 data
 export type Percentile = 'p10' | 'p50' | 'p90';
@@ -42,6 +43,8 @@ interface ClimateState {
   setSidebarOpen: (open: boolean) => void;
   setLegendVisible: (visible: boolean) => void;
   resetToDefaults: () => void;
+  /** Replace thematic layers, keep administrative boundaries. */
+  applyLayerSet: (layerIds: string[]) => void;
 }
 
 // Default viewport centered on France metropolitan
@@ -52,12 +55,15 @@ const DEFAULT_VIEWPORT: MapViewport = {
 };
 
 // Default active layers - CMIP6 temperature projection (2050) + admin boundaries
-const DEFAULT_ACTIVE_LAYERS: string[] = ['cmip6-tas-ssp585-2050', 'admin-departments', 'admin-regions', 'admin-country'];
+const DEFAULT_ACTIVE_LAYERS: string[] = ['sgpe-tx30', 'admin-departments', 'admin-regions', 'admin-country'];
 
 // Initialize layer opacity from layer configs
 const initializeLayerOpacity = (): Record<string, number> => {
   const opacities: Record<string, number> = {};
   getAllLayers().forEach(layer => {
+    opacities[layer.id] = layer.opacity ?? 0.7;
+  });
+  SGPE_LAYERS.forEach(layer => {
     opacities[layer.id] = layer.opacity ?? 0.7;
   });
   return opacities;
@@ -110,5 +116,11 @@ export const useClimateStore = create<ClimateState>((set) => ({
       activeLayers: DEFAULT_ACTIVE_LAYERS,
       sidebarOpen: true,
       legendVisible: true,
+    }),
+
+  applyLayerSet: (layerIds) =>
+    set((state) => {
+      const admin = state.activeLayers.filter((id) => id.startsWith('admin-'));
+      return { activeLayers: [...admin, ...layerIds] };
     }),
 }));

@@ -679,6 +679,83 @@ export const FUTUREPOP_XYZ_LAYERS: XYZLayerConfig[] = [
   },
 ];
 
+// Géoplateforme (cartes.gouv.fr) — vector WMS for layers too heavy to ship as files.
+// GetMap on EPSG:3857 works without an API key.
+const GEOPF_WMS = "https://data.geopf.fr/wms-v/ows";
+
+export const GEOPLATEFORME_LAYERS: WMSLayerConfig[] = [
+  {
+    id: "geopf-routes",
+    name: "Réseau routier (BD TOPO)",
+    url: GEOPF_WMS,
+    layers: "BDTOPO-GEOPO-RESEAU_ROUTIER_WLD_WGS84G",
+    version: "1.3.0",
+    format: "image/png",
+    transparent: true,
+    attribution: "© IGN — BD TOPO, Géoplateforme",
+    opacity: 0.85,
+    visible: false,
+    category: "exposure",
+    needsProxy: true,
+  },
+  {
+    id: "geopf-fer",
+    name: "Voies ferrées (BD TOPO)",
+    url: GEOPF_WMS,
+    layers: "BDTOPO-GEOPO-TRANSPORT_VOIES_FERREES_WLD_WGS84G",
+    version: "1.3.0",
+    format: "image/png",
+    transparent: true,
+    attribution: "© IGN — BD TOPO, Géoplateforme",
+    opacity: 0.9,
+    visible: false,
+    category: "exposure",
+    needsProxy: true,
+  },
+  {
+    id: "geopf-vegetation",
+    name: "Végétation (BD TOPO)",
+    url: GEOPF_WMS,
+    layers: "BDTOPO-GEOPO-VEGETATION_WLD_WGS84G",
+    version: "1.3.0",
+    format: "image/png",
+    transparent: true,
+    attribution: "© IGN — BD TOPO, Géoplateforme",
+    opacity: 0.65,
+    visible: false,
+    category: "environment",
+    needsProxy: true,
+  },
+  {
+    id: "geopf-natura-sic",
+    name: "Natura 2000 — ZSC / SIC",
+    url: GEOPF_WMS,
+    layers: "Patrinat_SIC_France",
+    version: "1.3.0",
+    format: "image/png",
+    transparent: true,
+    attribution: "© MNHN / INPN — Natura 2000, Géoplateforme",
+    opacity: 0.55,
+    visible: false,
+    category: "environment",
+    needsProxy: true,
+  },
+  {
+    id: "geopf-natura-zps",
+    name: "Natura 2000 — ZPS",
+    url: GEOPF_WMS,
+    layers: "Patrinat_ZPS_France",
+    version: "1.3.0",
+    format: "image/png",
+    transparent: true,
+    attribution: "© MNHN / INPN — Natura 2000, Géoplateforme",
+    opacity: 0.55,
+    visible: false,
+    category: "environment",
+    needsProxy: true,
+  },
+];
+
 // Get all layers combined
 export function getAllLayers(): WMSLayerConfig[] {
   return [
@@ -690,6 +767,7 @@ export function getAllLayers(): WMSLayerConfig[] {
     ...LAND_COVER_LAYERS,
     ...GEOLOGICAL_RISK_LAYERS,
     ...SEDAC_SSP_URBAN_LAND_LAYERS,
+    ...GEOPLATEFORME_LAYERS,
   ];
 }
 

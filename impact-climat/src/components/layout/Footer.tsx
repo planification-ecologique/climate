@@ -31,37 +31,37 @@ export function Footer() {
         </>
       }
       partnersLogos={{
-        main: {
-          alt: "Météo-France",
-          imgUrl: "/logos/meteo-france.svg",
-          linkProps: {
-            href: "https://meteofrance.com",
-            title: "Météo-France",
-          },
-        },
         sub: [
           {
-            alt: "IPSL",
-            imgUrl: "/logos/ipsl.svg",
+            alt: "Météo-France",
+            imgUrl: "/logos/meteo-france.svg",
             linkProps: {
-              href: "https://www.ipsl.fr",
-              title: "IPSL",
+              href: "https://meteofrance.com",
+              title: "Météo-France",
             },
           },
           {
-            alt: "CERFACS",
-            imgUrl: "/logos/cerfacs.svg",
+            alt: "BRGM",
+            imgUrl: "/logos/brgm.svg",
             linkProps: {
-              href: "https://cerfacs.fr",
-              title: "CERFACS",
+              href: "https://www.brgm.fr",
+              title: "BRGM",
             },
           },
           {
-            alt: "Ministère de la Transition Écologique",
+            alt: "IGN",
+            imgUrl: "/logos/ign.png",
+            linkProps: {
+              href: "https://www.ign.fr",
+              title: "IGN",
+            },
+          },
+          {
+            alt: "Ministères Transition écologique, Aménagement du territoire, Transports, Ville et Logement",
             imgUrl: "/logos/mte.svg",
             linkProps: {
               href: "https://www.ecologie.gouv.fr",
-              title: "Ministère de la Transition Écologique",
+              title: "Ministères Transition écologique, Aménagement du territoire, Transports, Ville et Logement",
             },
           },
         ],

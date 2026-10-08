@@ -20,7 +20,7 @@ export function Header() {
         title: "Accueil - Impact Climat",
       }}
       serviceTitle="Impact Climat"
-      serviceTagline="Projections climatiques pour la France"
+      serviceTagline="Adaptation au changement climatique"
       quickAccessItems={[
         {
           iconId: "fr-icon-account-circle-line",

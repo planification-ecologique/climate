@@ -64,7 +64,7 @@ export function MapSidebar() {
             Impact Climat
           </h2>
           <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.8)", marginTop: "4px" }}>
-            Projections climatiques France
+            TRACC · effets 2050 et sensibilités
           </p>
         </div>
         <button

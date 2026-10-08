@@ -2,6 +2,7 @@
 
 import { useClimateStore } from "@/stores/useClimateStore";
 import { getAllLayers } from "@/lib/climate/layers";
+import { SGPE_LAYERS } from "@/lib/climate/sgpe";
 
 // Color scale for temperature anomaly (matches CCKP style)
 const TEMP_ANOMALY_COLORS = [
@@ -46,7 +47,11 @@ export function Legend() {
     l => activeLayers.includes(l.id) && l.id.includes("slr-")
   );
 
-  const hasActiveClimateLayers = activeTempLayer || activePrecipLayer || activeSeaLevelLayer;
+  const activeSgpe = SGPE_LAYERS.filter(
+    (layer) => activeLayers.includes(layer.id) && (layer.stops || layer.categories)
+  );
+
+  const hasActiveClimateLayers = activeTempLayer || activePrecipLayer || activeSeaLevelLayer || activeSgpe.length > 0;
 
   if (!legendVisible) {
     return (
@@ -164,6 +169,38 @@ export function Legend() {
         </div>
       )}
 
+      {activeSgpe.map((layer) => (
+        <div key={layer.id} style={{ marginBottom: "12px" }}>
+          <p style={{ fontSize: "11px", fontWeight: 500, marginBottom: "6px", color: "#333" }}>
+            {layer.name}
+            {layer.unit ? ` (${layer.unit})` : ""}
+          </p>
+          {layer.stops ? (
+            <>
+              <div style={{
+                background: `linear-gradient(to right, ${layer.stops.map((stop) => stop[1]).join(", ")})`,
+                height: "12px",
+                borderRadius: "3px",
+                marginBottom: "4px",
+              }} />
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "10px", color: "#666" }}>
+                <span>{layer.stops[0][0]}</span>
+                <span>{layer.stops[layer.stops.length - 1][0]}</span>
+              </div>
+            </>
+          ) : (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 8px" }}>
+              {layer.categories?.slice(0, 8).map((item) => (
+                <span key={item.value} style={{ fontSize: "10px", color: "#444", display: "flex", alignItems: "center", gap: "4px" }}>
+                  <span style={{ width: "10px", height: "10px", background: item.color, display: "inline-block", borderRadius: "2px" }} />
+                  {item.label}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+
       {/* Sea level rise legend */}
       {activeSeaLevelLayer && (
         <div>
@@ -191,7 +228,7 @@ export function Legend() {
         paddingTop: "8px", 
         borderTop: "1px solid #eee" 
       }}>
-        Source: World Bank CCKP (CMIP6), BRGM
+        Source: DRIAS / SGPE (TRACC), World Bank CCKP, BRGM, Géoplateforme
       </div>
     </div>
   );

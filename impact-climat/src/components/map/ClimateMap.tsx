@@ -12,37 +12,12 @@ import Map, {
 } from "react-map-gl/maplibre";
 import { useClimateStore } from "@/stores/useClimateStore";
 import { getAllLayers, getAllWMTSLayers, getAllXYZLayers, isWorldBankCMIP6Layer, parseCMIP6LayerId, buildWorldBankWMSUrl } from "@/lib/climate/layers";
+import { geojsonColorExpression, SGPE_LAYERS } from "@/lib/climate/sgpe";
 import { WMSLayerConfig, WMTSLayerConfig } from "@/types/climate";
 import type { FeatureCollection } from "geojson";
 
-// CartoDB Light (no labels) basemap - clean background for data visualization
-const MAP_STYLE = {
-  version: 8 as const,
-  name: "Impact Climat Base Map",
-  sources: {
-    "carto-light": {
-      type: "raster" as const,
-      tiles: [
-        "https://a.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png",
-        "https://b.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png",
-        "https://c.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png",
-        "https://d.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png",
-      ],
-      tileSize: 256,
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    },
-  },
-  layers: [
-    {
-      id: "carto-light",
-      type: "raster" as const,
-      source: "carto-light",
-      minzoom: 0,
-      maxzoom: 20,
-    },
-  ],
-};
+// Positron-like basemap without an API key (CARTO raster tiles now watermark).
+const MAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
 
 // France GeoJSON boundaries from gregoiredavid/france-geojson
 const FRANCE_ADMIN_GEOJSON = "https://raw.githubusercontent.com/gregoiredavid/france-geojson/master/departements.geojson";
@@ -58,8 +33,11 @@ export function ClimateMap({ className }: ClimateMapProps) {
   const [popupInfo, setPopupInfo] = useState<{
     longitude: number;
     latitude: number;
-    info?: string;
+    title?: string;
+    rows?: { label: string; value: string }[];
   } | null>(null);
+  const [geoData, setGeoData] = useState<Record<string, FeatureCollection>>({});
+  const loadedGeoUrls = useRef<Set<string>>(new Set());
   const [mapLoaded, setMapLoaded] = useState(false);
   
   // GeoJSON boundaries state
@@ -101,20 +79,63 @@ export function ClimateMap({ className }: ClimateMapProps) {
   const allWMTSLayers = getAllWMTSLayers();
   const allXYZLayers = getAllXYZLayers();
 
+  const activeGeoLayers = SGPE_LAYERS.filter((layer) => activeLayers.includes(layer.id));
+
+  useEffect(() => {
+    const urls = Array.from(new Set(activeGeoLayers.map((layer) => layer.url)));
+    for (const url of urls) {
+      if (loadedGeoUrls.current.has(url)) continue;
+      loadedGeoUrls.current.add(url);
+      fetch(url)
+        .then((res) => {
+          if (!res.ok) throw new Error(`GeoJSON ${res.status} ${url}`);
+          return res.json();
+        })
+        .then((data: FeatureCollection) => {
+          setGeoData((prev) => ({ ...prev, [url]: data }));
+        })
+        .catch((err) => {
+          loadedGeoUrls.current.delete(url);
+          console.error(err);
+        });
+    }
+  }, [activeLayers]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const handleMapClick = useCallback(
     (event: MapLayerMouseEvent) => {
-      const { lngLat } = event;
-      
+      const { lngLat, features } = event;
+      const hit = features?.find((feature) =>
+        SGPE_LAYERS.some((layer) => feature.layer?.id === `geo-${layer.id}`)
+      );
+      const layerId = hit?.layer?.id?.replace(/^geo-/, "");
+      const layer = layerId ? SGPE_LAYERS.find((item) => item.id === layerId) : undefined;
+
       setSelectedLocation({
         latitude: lngLat.lat,
         longitude: lngLat.lng,
         name: `${lngLat.lat.toFixed(4)}, ${lngLat.lng.toFixed(4)}`,
       });
 
+      if (hit && layer) {
+        const props = (hit.properties ?? {}) as Record<string, unknown>;
+        const rows = (layer.popup ?? []).map((field) => ({
+          label: field.label,
+          value: props[field.key] == null || props[field.key] === "" ? "—" : String(props[field.key]),
+        }));
+        setPopupInfo({
+          longitude: lngLat.lng,
+          latitude: lngLat.lat,
+          title: layer.name,
+          rows,
+        });
+        return;
+      }
+
       setPopupInfo({
         longitude: lngLat.lng,
         latitude: lngLat.lat,
-        info: `Lat: ${lngLat.lat.toFixed(4)}, Lon: ${lngLat.lng.toFixed(4)}`,
+        title: "Position",
+        rows: [{ label: "Coordonnées", value: `${lngLat.lat.toFixed(4)}, ${lngLat.lng.toFixed(4)}` }],
       });
     },
     [setSelectedLocation]
@@ -281,6 +302,7 @@ export function ClimateMap({ className }: ClimateMapProps) {
         onClick={handleMapClick}
         onMoveEnd={handleMoveEnd}
         onLoad={handleLoad}
+        interactiveLayerIds={activeGeoLayers.map((layer) => `geo-${layer.id}`)}
         minZoom={3}
         maxZoom={18}
         scrollZoom={true}
@@ -376,6 +398,59 @@ export function ClimateMap({ className }: ClimateMapProps) {
             );
           })}
 
+        {/* SGPE GeoJSON — one source per file, fills under points */}
+        {mapLoaded &&
+          Array.from(new Set(activeGeoLayers.map((layer) => layer.url))).map((url) => {
+            const data = geoData[url];
+            if (!data) return null;
+            const layers = activeGeoLayers
+              .filter((layer) => layer.url === url)
+              .sort((a, b) => (a.render === b.render ? 0 : a.render === "fill" ? -1 : 1));
+            return (
+              <Source key={url} id={`geo-src-${url.replace(/[^a-z0-9]+/gi, "-")}`} type="geojson" data={data}>
+                {layers.map((layer) => {
+                  const opacity = layerOpacity[layer.id] ?? layer.opacity ?? 0.7;
+                  const color = geojsonColorExpression(layer);
+                  const filter = layer.filterEquals
+                    ? (["==", ["get", layer.filterEquals.property], layer.filterEquals.value] as never)
+                    : undefined;
+                  if (layer.render === "circle") {
+                    return (
+                      <Layer
+                        key={layer.id}
+                        id={`geo-${layer.id}`}
+                        type="circle"
+                        {...(filter ? { filter } : {})}
+                        minzoom={layer.minZoom ?? 0}
+                        paint={{
+                          "circle-color": (layer.stops ? color : layer.circleColor ?? "#6d28d9") as never,
+                          "circle-opacity": opacity,
+                          "circle-radius": ["interpolate", ["linear"], ["zoom"], 5, 2.5, 8, 4, 12, 7] as never,
+                          "circle-stroke-width": 0.6,
+                          "circle-stroke-color": "#ffffff",
+                        }}
+                      />
+                    );
+                  }
+                  return (
+                      <Layer
+                      key={layer.id}
+                      id={`geo-${layer.id}`}
+                      type="fill"
+                      {...(filter ? { filter } : {})}
+                      minzoom={layer.minZoom ?? 0}
+                      paint={{
+                        "fill-color": color as never,
+                        "fill-opacity": opacity,
+                        ...(layer.outline ? { "fill-outline-color": "rgba(0,0,0,0.25)" } : {}),
+                      }}
+                    />
+                  );
+                })}
+              </Source>
+            );
+          })}
+
         {/* Administrative boundaries - always rendered on top, visibility controlled via store */}
         
         {/* Departments boundaries (thin dark lines) */}
@@ -453,9 +528,14 @@ export function ClimateMap({ className }: ClimateMapProps) {
             onClose={() => setPopupInfo(null)}
             closeOnClick={false}
           >
-            <div style={{ padding: "8px" }}>
-              <p style={{ fontWeight: 600, marginBottom: "4px" }}>Position sélectionnée</p>
-              <p style={{ fontSize: "12px", color: "#666" }}>{popupInfo.info}</p>
+            <div style={{ padding: "8px", maxWidth: "240px" }}>
+              <p style={{ fontWeight: 600, marginBottom: "4px" }}>{popupInfo.title}</p>
+              {popupInfo.rows?.map((row) => (
+                <p key={row.label} style={{ fontSize: "12px", color: "#333", margin: "2px 0" }}>
+                  <span style={{ color: "#666" }}>{row.label} : </span>
+                  {row.value}
+                </p>
+              ))}
             </div>
           </Popup>
         )}

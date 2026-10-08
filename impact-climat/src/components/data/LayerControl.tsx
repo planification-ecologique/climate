@@ -2,13 +2,14 @@
 
 import { useClimateStore, PERCENTILE_OPTIONS } from "@/stores/useClimateStore";
 import { getAllLayers, getAllWMTSLayers, getAllXYZLayers } from "@/lib/climate/layers";
+import { CROISEMENTS, SGPE_LAYERS } from "@/lib/climate/sgpe";
 import { Accordion } from "@codegouvfr/react-dsfr/Accordion";
 import { Checkbox } from "@codegouvfr/react-dsfr/Checkbox";
 import { SegmentedControl } from "@codegouvfr/react-dsfr/SegmentedControl";
-import { WMSLayerConfig, WMTSLayerConfig, XYZLayerConfig } from "@/types/climate";
+import { GeoJSONLayerConfig, WMSLayerConfig, WMTSLayerConfig, XYZLayerConfig } from "@/types/climate";
 
 export function LayerControl() {
-  const { activeLayers, toggleLayer, layerOpacity, setLayerOpacity, percentile, setPercentile } = useClimateStore();
+  const { activeLayers, toggleLayer, layerOpacity, setLayerOpacity, percentile, setPercentile, applyLayerSet } = useClimateStore();
 
   const allLayers = getAllLayers();
   const allWMTSLayers = getAllWMTSLayers();
@@ -20,7 +21,7 @@ export function LayerControl() {
   const environmentLayers = allLayers.filter(l => l.category === 'environment');
   const exposureLayers = allLayers.filter(l => l.category === 'exposure');
   const sedacUrbanLayers = exposureLayers.filter((l) => l.id.startsWith('sedac-urban'));
-  const localExposureWmsLayers = exposureLayers.filter((l) => !l.id.startsWith('sedac-urban'));
+  const localExposureWmsLayers = exposureLayers.filter((l) => !l.id.startsWith('sedac-urban') && !l.id.startsWith('geopf-'));
 
   // WMTS layers by category
   const wmtsExposureLayers = allWMTSLayers.filter(l => l.category === 'exposure');
@@ -36,14 +37,19 @@ export function LayerControl() {
   const seaLevelLayers = climateLayers.filter(l => l.id.includes('slr-'));
 
   // Group environment layers
-  const znieffLayers = environmentLayers.filter(l => l.id.includes('znieff'));
-  const forestLayers = environmentLayers.filter(l => l.id.includes('bdforet'));
+  const znieffLayers = environmentLayers.filter(l => l.id.includes('znieff') || l.id.includes('natura'));
+  const forestLayers = environmentLayers.filter(l => l.id.includes('bdforet') || l.id.includes('vegetation'));
+  const transportLayers = allLayers.filter(l => l.id === 'geopf-routes' || l.id === 'geopf-fer');
+  const effetLayers = SGPE_LAYERS.filter(l => l.group === 'effet');
+  const sensibiliteLayers = SGPE_LAYERS.filter(l => l.group === 'sensibilite');
+  const littoralLayers = SGPE_LAYERS.filter(l => l.group === 'littoral');
+  const eauLayers = SGPE_LAYERS.filter(l => l.group === 'eau');
 
   // Group risk layers
   const floodLayers = riskLayers.filter(l => l.id.includes('flood'));
   const geologicalLayers = riskLayers.filter(l => l.id.includes('rga') || l.id.includes('cavite'));
 
-  const renderLayerItem = (layer: WMSLayerConfig | WMTSLayerConfig | XYZLayerConfig) => (
+  const renderLayerItem = (layer: WMSLayerConfig | WMTSLayerConfig | XYZLayerConfig | GeoJSONLayerConfig) => (
     <div key={layer.id} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "6px 0" }}>
       <Checkbox
         options={[
@@ -75,6 +81,58 @@ export function LayerControl() {
   return (
     <div style={{}}>
       <h3 style={{ fontSize: "14px", fontWeight: 600, marginBottom: "12px" }}>Couches de données</h3>
+
+      <Accordion label="Croisements TRACC 2050" defaultExpanded={true}>
+        <p style={{ fontSize: "10px", color: "#666", marginBottom: "8px", padding: "6px", background: "#eef2ff", borderRadius: "4px" }}>
+          Effet climatique × sensibilité du territoire (guide SGPE, mars 2025).
+        </p>
+        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+          {CROISEMENTS.map((croisement) => (
+            <button
+              key={croisement.id}
+              type="button"
+              onClick={() => applyLayerSet(croisement.layers)}
+              title={croisement.summary}
+              style={{
+                textAlign: "left",
+                background: "#f8fafc",
+                border: "1px solid #e2e8f0",
+                borderRadius: "6px",
+                padding: "6px 8px",
+                cursor: "pointer",
+                fontSize: "12px",
+              }}
+            >
+              {croisement.title}
+            </button>
+          ))}
+        </div>
+      </Accordion>
+
+      <Accordion label={`Effets climatiques 2050 (${effetLayers.length})`} defaultExpanded={true}>
+        <p style={{ fontSize: "10px", color: "#666", marginBottom: "8px", padding: "6px", background: "#fee2e2", borderRadius: "4px" }}>
+          Médiane DRIAS, trajectoire de réchauffement de référence (TRACC).
+        </p>
+        {effetLayers.map(renderLayerItem)}
+      </Accordion>
+
+      <Accordion label={`Sensibilités du territoire (${sensibiliteLayers.length})`} defaultExpanded={false}>
+        <p style={{ fontSize: "10px", color: "#666", marginBottom: "8px", padding: "6px", background: "#fef3c7", borderRadius: "4px" }}>
+          Communes, établissements, pauvreté. Fichiers GeoJSON servis avec l&apos;application.
+        </p>
+        {sensibiliteLayers.map(renderLayerItem)}
+      </Accordion>
+
+      <Accordion label={`Eau (${eauLayers.length})`} defaultExpanded={false}>
+        {eauLayers.map(renderLayerItem)}
+      </Accordion>
+
+      <Accordion label={`Littoral (${littoralLayers.length})`} defaultExpanded={false}>
+        <p style={{ fontSize: "10px", color: "#666", marginBottom: "8px" }}>
+          Trait de côte et ports. Submersion marine dans la section élévation marine.
+        </p>
+        {littoralLayers.map(renderLayerItem)}
+      </Accordion>
       {/* CMIP6 Temperature Projections */}
       <Accordion
         label={`🌡️ Température (${temperatureLayers.length})`}
@@ -189,7 +247,14 @@ export function LayerControl() {
         )}
       </Accordion>
 
-      {/* Protected natural areas - ZNIEFF */}
+      <Accordion label={`Transports (${transportLayers.length})`} defaultExpanded={false}>
+        <p style={{ fontSize: "10px", color: "#666", marginBottom: "8px", padding: "6px", background: "#e0e7ff", borderRadius: "4px" }}>
+          BD TOPO via la Géoplateforme (cartes.gouv.fr). Le réseau routier et ferré du fichier national est trop lourd pour être servi en fichier.
+        </p>
+        {transportLayers.map(renderLayerItem)}
+      </Accordion>
+
+      {/* Protected natural areas - ZNIEFF + Natura 2000 */}
       <Accordion
         label={`🌿 Espaces naturels protégés (${znieffLayers.length})`}
         defaultExpanded={false}
@@ -372,7 +437,7 @@ export function LayerControl() {
         borderRadius: "4px",
         borderLeft: "3px solid #22c55e"
       }}>
-        <strong>Sources:</strong> World Bank CCKP (CMIP6), NASA SEDAC, BRGM, Géorisques, IGN, INPN/MNHN, Sandre
+        <strong>Sources:</strong> DRIAS / SGPE (TRACC 2050), Géoplateforme, World Bank CCKP, BRGM, Géorisques, IGN, INPN, Sandre, ANAP, ADEME, Agreste
       </div>
     </div>
   );

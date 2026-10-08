@@ -17,17 +17,44 @@ export default function DonneesPage() {
 
       <h1 className="fr-h1 fr-mt-4w">Données & Produits</h1>
       <p className="fr-text--lead fr-mb-4w">
-        Téléchargez les projections climatiques aux formats de votre choix 
-        ou accédez aux données via notre API STAC.
+        Les couches légères de l&apos;assemblage national SGPE sont servies en GeoJSON
+        avec l&apos;application. Les couches lourdes (routes, voies ferrées, végétation,
+        Natura 2000, RPG, forêts, occupation du sol) passent par la Géoplateforme,
+        Géorisques ou le BRGM.
       </p>
 
       <CallOut
-        iconId="fr-icon-road-map-line"
-        title="En cours de développement"
+        iconId="fr-icon-information-line"
+        title="Fichiers GeoJSON"
       >
-        L&apos;espace de téléchargement des données sera bientôt disponible. 
-        En attendant, vous pouvez explorer les données via l&apos;espace Visualiser.
+        Déposés dans <code>impact-climat/public/data/sgpe</code>, donc disponibles
+        en statique (hébergement Firebase inclus) sous <code>/data/sgpe/</code>.
       </CallOut>
+
+      <ul className="fr-mt-3w">
+        {[
+          ["drias-2050.geojson", "Maille DRIAS 2050 : chaleur, nuits tropicales, sol sec, feu, pluies extrêmes"],
+          ["neige-2050.geojson", "Enneigement au-dessus de 1 500 m"],
+          ["communes.geojson", "Communes : DPE E/F/G, 65 ans et plus, OTEX, tourisme"],
+          ["epci-pauvrete.geojson", "Taux de pauvreté des EPCI"],
+          ["iris-pauvrete.geojson", "Taux de pauvreté à l'IRIS"],
+          ["bassins-eau.geojson", "Consommation d'eau 2020 et évolution tendancielle 2050"],
+          ["ehpad.geojson", "EHPAD"],
+          ["hopitaux.geojson", "Hôpitaux"],
+          ["ecoles.geojson", "Établissements scolaires"],
+          ["musees.geojson", "Musées de France"],
+          ["monuments.geojson", "Monuments nationaux"],
+          ["ports.geojson", "Ports maritimes"],
+          ["trait-cote.geojson", "Évolution du trait de côte"],
+          ["debit-estival.geojson", "Évolution du débit estival"],
+        ].map(([file, label]) => (
+          <li key={file}>
+            <a href={`/data/sgpe/${file}`}>{file}</a>
+            {" — "}
+            {label}
+          </li>
+        ))}
+      </ul>
 
       <div className="fr-mt-4w">
         <Button
@@ -80,25 +107,19 @@ export default function DonneesPage() {
       </section>
 
       <section className="fr-mt-6w">
-        <h2 className="fr-h2">Accès API</h2>
-        <p className="fr-text">
-          Les données sont accessibles via une API compatible STAC 
-          (SpatioTemporal Asset Catalog) pour une intégration programmatique.
+        <h2 className="fr-h2">Couches trop lourdes pour un fichier</h2>
+        <p>
+          Dans <code>DATA_National.gpkg</code> (~25 Go), plusieurs tables dépassent
+          la taille raisonnable d&apos;un fichier statique. Elles sont lues en WMS
+          sur la Géoplateforme (<a href="https://cartes.gouv.fr/">cartes.gouv.fr</a>)
+          ou chez le producteur :
         </p>
-        <pre className="fr-mt-2w" style={{ 
-          background: "var(--background-alt-grey)", 
-          padding: "1rem", 
-          borderRadius: "4px",
-          overflow: "auto"
-        }}>
-          <code>{`# Exemple d'accès à l'API STAC
-curl https://api.impact-climat.fr/stac/collections
-
-# Recherche de données
-curl -X POST https://api.impact-climat.fr/stac/search \\
-  -H "Content-Type: application/json" \\
-  -d '{"collections": ["temperature"], "bbox": [-5, 41, 10, 51]}'`}</code>
-        </pre>
+        <ul>
+          <li>Îlots de chaleur / LCZ (~16 Go) et espaces boisés IGN (~12 Go) — végétation BD TOPO et BD Forêt</li>
+          <li>RPG 2023 (~4 Go) et OCS GE (~2 Go) — flux IGN déjà branchés</li>
+          <li>Enveloppes de crue, ZNIEFF, routes et voies ferrées — WMS Géorisques, INPN ou Géoplateforme</li>
+          <li>Extraits PLU départementaux (zones d&apos;habitation et d&apos;activité, couverture incomplète) — non publiés, pas de couche nationale cohérente</li>
+        </ul>
       </section>
     </div>
   );

@@ -64,6 +64,40 @@ export interface LocationClimateData {
   anomaly?: number;
 }
 
+export type MapLayerCategory = 'climate' | 'risk' | 'reference' | 'environment' | 'exposure' | 'population';
+
+export interface GeoJSONLayerConfig {
+  id: string;
+  name: string;
+  /** Static file URL, served from /public (Firebase Hosting compatible). */
+  url: string;
+  attribution: string;
+  opacity?: number;
+  category: MapLayerCategory;
+  /** Sidebar grouping. */
+  group: 'effet' | 'sensibilite' | 'littoral' | 'eau';
+  render: 'fill' | 'circle';
+  valueProperty?: string;
+  /** Ascending [value, color] stops for a numeric ramp. */
+  stops?: [number, string][];
+  /** Categorical colors. Compared to valueProperty, or to its first `matchSlice` characters. */
+  categories?: { value: string; color: string; label: string }[];
+  matchSlice?: number;
+  filterEquals?: { property: string; value: number | string };
+  circleColor?: string;
+  unit?: string;
+  minZoom?: number;
+  outline?: boolean;
+  popup?: { key: string; label: string }[];
+}
+
+export interface CroisementPreset {
+  id: string;
+  title: string;
+  summary: string;
+  layers: string[];
+}
+
 // WMS Layer configuration
 export interface WMSLayerConfig {
   id: string;
@@ -76,7 +110,7 @@ export interface WMSLayerConfig {
   attribution: string;
   opacity?: number;
   visible?: boolean;
-  category: 'climate' | 'risk' | 'reference' | 'environment' | 'exposure' | 'population';
+  category: MapLayerCategory;
   // Additional WMS parameters for THREDDS/CMIP6 servers
   styles?: string;
   colorScaleRange?: [number, number];
@@ -106,7 +140,7 @@ export interface WMTSLayerConfig {
   attribution: string;
   opacity?: number;
   visible?: boolean;
-  category: 'climate' | 'risk' | 'reference' | 'environment' | 'exposure' | 'population';
+  category: MapLayerCategory;
   minZoom?: number; // Minimum zoom level
   maxZoom?: number; // Maximum zoom level
 }
@@ -119,7 +153,7 @@ export interface XYZLayerConfig {
   attribution: string;
   opacity?: number;
   visible?: boolean;
-  category: 'climate' | 'risk' | 'reference' | 'environment' | 'exposure' | 'population';
+  category: MapLayerCategory;
   minZoom?: number;
   maxZoom?: number;
 }

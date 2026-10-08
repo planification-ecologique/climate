@@ -2,6 +2,27 @@ import { Button } from "@codegouvfr/react-dsfr/Button";
 import { Card } from "@codegouvfr/react-dsfr/Card";
 import { CallOut } from "@codegouvfr/react-dsfr/CallOut";
 import Image from "next/image";
+import { CROISEMENTS } from "@/lib/climate/sgpe";
+
+const CROISEMENT_VISUAL: Record<string, { enjeu: string; effet: string; color: string; icon: string }> = {
+  "chaleur-ages": { enjeu: "65 ans et plus", effet: "jours > 30 °C", color: "#d73027", icon: "fr-icon-user-heart-line" },
+  "chaleur-ecoles": { enjeu: "Écoles", effet: "jours > 30 °C", color: "#d73027", icon: "fr-icon-building-line" },
+  "chaleur-sante": { enjeu: "EHPAD et hôpitaux", effet: "jours > 30 °C", color: "#d73027", icon: "fr-icon-hospital-line" },
+  "nuits-dpe": { enjeu: "Passoires thermiques", effet: "nuits tropicales", color: "#54278f", icon: "fr-icon-home-4-line" },
+  "chaleur-pauvrete": { enjeu: "Pauvreté EPCI", effet: "jours > 30 °C", color: "#d73027", icon: "fr-icon-community-line" },
+  "ilots-pauvrete": { enjeu: "Pauvreté IRIS", effet: "jours > 30 °C", color: "#b30000", icon: "fr-icon-community-line" },
+  littoral: { enjeu: "Littoral et ports", effet: "submersion et érosion", color: "#2166ac", icon: "fr-icon-ship-2-line" },
+  "agri-chaleur": { enjeu: "Agriculture", effet: "jours > 30 °C", color: "#2e7d32", icon: "fr-icon-plant-line" },
+  "agri-sol": { enjeu: "Parcelles agricoles", effet: "sols secs", color: "#9a3412", icon: "fr-icon-seedling-line" },
+  "neige-tourisme": { enjeu: "Communes touristiques", effet: "enneigement", color: "#2171b5", icon: "fr-icon-cloudy-2-line" },
+  biodiversite: { enjeu: "ZNIEFF et Natura", effet: "jours > 30 °C", color: "#1b5e20", icon: "fr-icon-leaf-line" },
+  "foret-feu": { enjeu: "Forêts", effet: "sensibilité au feu", color: "#c62828", icon: "fr-icon-alert-line" },
+  patrimoine: { enjeu: "Musées et monuments", effet: "jours > 30 °C", color: "#6d28d9", icon: "fr-icon-ancient-gate-line" },
+  "transport-feu": { enjeu: "Routes et rail", effet: "sensibilité au feu", color: "#c62828", icon: "fr-icon-road-map-line" },
+  "transport-crue": { enjeu: "Routes et rail", effet: "zones inondables", color: "#2166ac", icon: "fr-icon-drop-line" },
+  "transport-rga": { enjeu: "Routes et rail", effet: "retrait-gonflement", color: "#8c510a", icon: "fr-icon-road-map-line" },
+  eau: { enjeu: "Bassins", effet: "eau et étiages", color: "#0369a1", icon: "fr-icon-drop-line" },
+};
 
 export default function HomePage() {
   return (
@@ -11,12 +32,13 @@ export default function HomePage() {
         <div className="fr-grid-row fr-grid-row--gutters fr-grid-row--middle">
           <div className="fr-col-12 fr-col-md-7">
             <h1 className="fr-h1">
-              Visualisez l&apos;impact du climat sur votre territoire
+              Adapter les territoires au climat de 2050
             </h1>
             <p className="fr-text--lead">
-              Impact Climat vous permet d&apos;explorer les projections climatiques 
-              et leurs conséquences sur la France : élévation du niveau de la mer, 
-              risques d&apos;inondation, et évolution des températures à l&apos;horizon 2050-2100.
+              La trajectoire de réchauffement de référence pour l&apos;adaptation (TRACC)
+              retient, en France hexagonale, +2&nbsp;°C en 2030, +2,7&nbsp;°C en 2050
+              et +4&nbsp;°C en 2100 par rapport à 1850. La carte croise les effets
+              climatiques DRIAS à l&apos;horizon 2050 et les sensibilités du territoire.
             </p>
             <div className="fr-btns-group fr-btns-group--inline-lg fr-mt-4w">
               <Button
@@ -25,7 +47,7 @@ export default function HomePage() {
                 }}
                 iconId="fr-icon-earth-line"
               >
-                Découvrir la carte interactive
+                Voir les effets en 2050
               </Button>
               <Button
                 priority="secondary"
@@ -39,26 +61,14 @@ export default function HomePage() {
             </div>
           </div>
           <div className="fr-col-12 fr-col-md-5">
-            <div 
-              style={{
-                background: "linear-gradient(135deg, #313695 0%, #fee090 50%, #a50026 100%)",
-                borderRadius: "12px",
-                height: "280px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                boxShadow: "0 4px 20px rgba(0,0,0,0.15)",
-              }}
-            >
-              <div style={{ textAlign: "center", color: "white", padding: "16px" }}>
-                <span className="fr-icon-temp-cold-line fr-icon--lg" aria-hidden="true" />
-                <span className="fr-icon-arrow-right-line fr-mx-2w" aria-hidden="true" />
-                <span className="fr-icon-sun-line fr-icon--lg" aria-hidden="true" />
-                <p style={{ fontSize: "14px", marginTop: "12px", opacity: 0.9 }}>
-                  Projections climatiques 2021-2100
-                </p>
-              </div>
-            </div>
+            <Image
+              src="/images/hero-tracc.svg"
+              alt="France hexagonale colorée du nord au sud selon les jours à plus de 30 °C en 2050"
+              width={640}
+              height={360}
+              priority
+              style={{ width: "100%", height: "auto", borderRadius: "12px" }}
+            />
           </div>
         </div>
       </section>
@@ -66,13 +76,73 @@ export default function HomePage() {
       {/* Alert/Callout */}
       <CallOut
         iconId="fr-icon-information-line"
-        title="Données actualisées"
+        title="Centre de ressources national"
         className="fr-my-4w"
       >
-        Impact Climat intègre les projections d&apos;élévation du niveau de la mer (BRGM), 
-        les zones à risque d&apos;inondation (Géorisques) et prochainement les projections 
-        de température et précipitations (CMIP6/Météo-France).
+        Le site{" "}
+        <a href="https://www.adaptation-changement-climatique.gouv.fr/" target="_blank" rel="noreferrer">
+          adaptation-changement-climatique.gouv.fr
+        </a>{" "}
+        décrit les impacts à anticiper : un habitant sur quatre est concerné par les inondations,
+        l&apos;érosion fait disparaître l&apos;équivalent d&apos;un terrain de football tous les quatre à cinq jours,
+        et les sols secs se généralisent. Les croisements ci-dessous servent à repérer où agir.
       </CallOut>
+
+      <section className="fr-py-4w">
+        <h2 className="fr-h2 fr-mb-2w">Trois horizons de la TRACC</h2>
+        <p className="fr-text--lg fr-mb-4w">
+          En France hexagonale le réchauffement est plus marqué que la moyenne mondiale.
+          Le scénario mondial le plus proche de cette trajectoire est le RCP&nbsp;8.5.
+        </p>
+        <div className="fr-grid-row fr-grid-row--gutters">
+          {[
+            { year: "2030", value: "+2 °C", note: "France hexagonale, par rapport à 1850" },
+            { year: "2050", value: "+2,7 °C", note: "Horizon des cartes DRIAS de cette application" },
+            { year: "2100", value: "+4 °C", note: "Référence de long terme pour les normes et la planification" },
+          ].map((item) => (
+            <div key={item.year} className="fr-col-12 fr-col-md-4">
+              <div className="fr-p-3w" style={{ background: "#f6f6f6", borderLeft: "4px solid #000091", borderRadius: "4px" }}>
+                <p className="fr-text--sm" style={{ marginBottom: "4px" }}>{item.year}</p>
+                <h3 className="fr-h3" style={{ color: "#000091", marginTop: 0 }}>{item.value}</h3>
+                <p className="fr-text--sm" style={{ marginBottom: 0 }}>{item.note}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="fr-py-2w">
+        <h2 className="fr-h2 fr-mb-1w">Croisements à regarder en premier</h2>
+        <p className="fr-text--sm fr-mb-2w">
+          Effet climatique croisé avec un enjeu. Le lien ouvre la carte déjà réglée.
+        </p>
+        <div className="fr-grid-row fr-grid-row--gutters">
+          {CROISEMENTS.map((croisement) => {
+            const visual = CROISEMENT_VISUAL[croisement.id];
+            return (
+              <div key={croisement.id} className="fr-col-6 fr-col-md-4 fr-col-lg-3">
+                <a
+                  className="croisement-tile"
+                  href={`/visualiser?layers=${croisement.layers.join(",")}`}
+                  title={croisement.summary}
+                  aria-label={`${croisement.title}. ${croisement.summary}`}
+                  style={{ ["--tile-accent" as string]: visual.color }}
+                >
+                  <span className="croisement-tile__mark" aria-hidden="true">
+                    <span className={visual.icon} />
+                  </span>
+                  <span>
+                    <span className="croisement-tile__enjeu">{visual.enjeu}</span>
+                    <span className="croisement-tile__effet">
+                      <span className="croisement-tile__cross">×</span> {visual.effet}
+                    </span>
+                  </span>
+                </a>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Three Spaces */}
       <section className="fr-py-4w">
@@ -81,7 +151,7 @@ export default function HomePage() {
           <div className="fr-col-12 fr-col-md-4">
             <Card
               title="Visualiser"
-              desc="Explorez visuellement les projections climatiques sur une carte interactive. Sélectionnez les scénarios, horizons temporels et indicateurs climatiques."
+              desc="Carte des effets DRIAS à 2050 (chaleur, nuits tropicales, sols secs, feu, pluies, neige) croisés avec les sensibilités du territoire."
               enlargeLink
               linkProps={{
                 href: "/visualiser",
@@ -103,7 +173,7 @@ export default function HomePage() {
           <div className="fr-col-12 fr-col-md-4">
             <Card
               title="Données & Produits"
-              desc="Téléchargez les données climatiques aux formats NetCDF, CSV ou GeoTIFF. Accédez aux API pour une intégration dans vos applications."
+              desc="GeoJSON des couches SGPE (chaleur, logements, établissements, eau) et renvois vers la Géoplateforme pour les fichiers trop lourds."
               enlargeLink
               linkProps={{
                 href: "/donnees",
@@ -149,10 +219,10 @@ export default function HomePage() {
 
       {/* Climate Scenarios Overview */}
       <section className="fr-py-4w">
-        <h2 className="fr-h2 fr-mb-3w">Les scénarios climatiques</h2>
+        <h2 className="fr-h2 fr-mb-3w">Scénarios mondiaux, en complément</h2>
         <p className="fr-text--lg fr-mb-4w">
-          Les projections sont disponibles selon trois scénarios d&apos;émissions de gaz à effet 
-          de serre (RCP), représentant différentes trajectoires possibles d&apos;évolution du climat.
+          La carte propose aussi les anomalies CMIP6 de la Banque mondiale (température, précipitations).
+          La TRACC française se rapproche du scénario sans politique climatique additionnelle.
         </p>
         
         <div className="fr-grid-row fr-grid-row--gutters">
@@ -216,24 +286,6 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Partners */}
-      <section className="fr-py-4w fr-mt-4w" style={{ borderTop: "1px solid #e5e5e5" }}>
-        <h2 className="fr-h4 fr-mb-3w">Un service proposé par</h2>
-        <div className="fr-grid-row fr-grid-row--gutters fr-grid-row--middle">
-          <div className="fr-col-6 fr-col-md-3" style={{ textAlign: "center" }}>
-            <Image src="/logos/meteo-france.svg" alt="Météo-France" width={140} height={50} style={{ maxWidth: "100%", height: "auto" }} />
-          </div>
-          <div className="fr-col-6 fr-col-md-3" style={{ textAlign: "center" }}>
-            <Image src="/logos/ipsl.svg" alt="IPSL" width={120} height={50} style={{ maxWidth: "100%", height: "auto" }} />
-          </div>
-          <div className="fr-col-6 fr-col-md-3" style={{ textAlign: "center" }}>
-            <Image src="/logos/cerfacs.svg" alt="CERFACS" width={140} height={50} style={{ maxWidth: "100%", height: "auto" }} />
-          </div>
-          <div className="fr-col-6 fr-col-md-3" style={{ textAlign: "center" }}>
-            <Image src="/logos/mte.svg" alt="Ministère de la Transition Écologique" width={160} height={60} style={{ maxWidth: "100%", height: "auto" }} />
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

@@ -128,9 +128,9 @@ async function getScaleParams(cogPath: string, layerId: FuturePopLayerId): Promi
 
     if (isDiffLayer(layerId)) {
       // Symmetric scale for divergent data: center zero at byte 128
-      // Use a clamped range to make moderate changes visible
-      // (P99.9 is ~300, so 500 captures most variation while keeping Paris visible)
-      const absMax = Math.min(500, Math.max(Math.abs(statsMin), Math.abs(statsMax)));
+      // Clamp to +/-20 hab/km² so even small periurban & coastal changes are visible.
+      // ~7-11% of extreme pixels saturate to deep blue/red.
+      const absMax = Math.min(20, Math.max(Math.abs(statsMin), Math.abs(statsMax)));
       out = { min: -absMax, max: absMax };
     } else {
       // Normal population: scale from 1 to a clamped max
