@@ -17,6 +17,10 @@ export const metadata: Metadata = {
     "RCP",
     "adaptation",
   ],
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function RootLayout({
@@ -27,6 +31,7 @@ export default function RootLayout({
   return (
     <html lang="fr" data-fr-scheme="light">
       <head>
+        <meta name="robots" content="noindex, nofollow" />
         {/* DSFR CSS from CDN */}
         <link 
           rel="stylesheet" 
